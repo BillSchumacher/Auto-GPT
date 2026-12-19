@@ -700,6 +700,44 @@ _INTERVIEW_STAGE_RANK_SQL = (
 )
 
 
+async def update_chat_session_llm_endpoint(
+    session_id: str, user_id: str, endpoint_id: str | None, model: str | None
+) -> bool:
+    """Merge only the endpoint keys into stored metadata, scoped to the owner.
+
+    A ``None`` endpoint removes both keys, putting the chat back on the
+    deployment's global transport.
+    """
+    result = await db.execute_raw_with_schema(
+        'UPDATE {schema_prefix}"ChatSession" SET "metadata" = '
+        "CASE WHEN $3::text IS NULL THEN "
+        "COALESCE(\"metadata\", '{{}}'::jsonb) - 'llm_endpoint_id' - 'llm_endpoint_model' "
+        "ELSE COALESCE(\"metadata\", '{{}}'::jsonb) || "
+        "jsonb_build_object('llm_endpoint_id', $3::text, 'llm_endpoint_model', $4::text) "
+        "END, "
+        '"updatedAt" = NOW() '
+        'WHERE "id" = $1 AND "userId" = $2',
+        session_id,
+        user_id,
+        endpoint_id,
+        model,
+    )
+    return result > 0
+
+
+# The stored stage's place in ``INTERVIEW_STAGES``: 0 for none yet, and past
+# the end for a value this code does not know, which it then never moves. Built
+# from our own constants, never from input.
+_INTERVIEW_STAGE_RANK_SQL = (
+    "(CASE WHEN \"metadata\"->>'onboarding_interview_stage' IS NULL THEN 0 "
+    + " ".join(
+        f"WHEN \"metadata\"->>'onboarding_interview_stage' = '{stage}' THEN {rank}"
+        for rank, stage in enumerate(INTERVIEW_STAGES, start=1)
+    )
+    + f" ELSE {len(INTERVIEW_STAGES) + 1} END)"
+)
+
+
 async def update_chat_session_interview_stage(
     session_id: str, user_id: str, stage: str, first_task: str | None = None
 ) -> bool:

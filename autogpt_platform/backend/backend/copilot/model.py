@@ -216,6 +216,11 @@ class ChatSessionMetadata(BaseModel):
     llm_auth_provider: CopilotLlmAuthProvider = "platform"
     llm_credential_id: str | None = None
     llm_provider_session_ids: dict[str, str] = Field(default_factory=dict)
+    # An operator-registered endpoint (``CHAT_LLM_ENDPOINTS``) and one of its
+    # models this chat runs on. ``None`` keeps the deployment's global chat
+    # transport. Only ever the id and model name: keys stay in config.
+    llm_endpoint_id: str | None = None
+    llm_endpoint_model: str | None = None
 
     # Executor locality is immutable for the lifetime of a chat. Sessions
     # created before this field existed validate as Cloud, preserving the
@@ -331,6 +336,8 @@ class PublicChatSessionMetadata(BaseModel):
     llm_auth_provider: CopilotLlmAuthProvider = "platform"
     llm_credential_id: str | None = None
     llm_provider_session_ids: dict[str, str] = Field(default_factory=dict)
+    llm_endpoint_id: str | None = None
+    llm_endpoint_model: str | None = None
     execution_target: PublicExecutionTargetMetadata = Field(
         default_factory=lambda: PublicCloudExecutionTargetMetadata(kind="cloud")
     )
@@ -1347,6 +1354,8 @@ async def upsert_chat_session(
                 from_cache = {
                     "llm_auth_provider": cached_meta.llm_auth_provider,
                     "llm_credential_id": cached_meta.llm_credential_id,
+                    "llm_endpoint_id": cached_meta.llm_endpoint_id,
+                    "llm_endpoint_model": cached_meta.llm_endpoint_model,
                     "autopilot_mode": cached_meta.autopilot_mode,
                     "local_folders": cached_meta.local_folders,
                     "onboarding_interview_stage": (
@@ -2512,6 +2521,41 @@ async def update_session_local_folders(
             )
             await invalidate_session_cache(session_id)
         return folders
+
+
+async def update_session_llm_endpoint(
+    session_id: str, user_id: str, endpoint_id: str | None, model: str | None
+) -> bool:
+    """Set (or, with ``None``, clear) the endpoint and model the chat runs on.
+
+    Written through the cache under the session lock, as the approval mode is,
+    so a stale cached copy cannot put the chat back on its old endpoint.
+    """
+    async with _get_session_lock(session_id) as lock_acquired:
+        if not lock_acquired:
+            raise RedisError(
+                f"Could not serialize endpoint update for session {session_id}"
+            )
+
+        updated = await chat_db().update_chat_session_llm_endpoint(
+            session_id, user_id, endpoint_id, model
+        )
+        if not updated:
+            return False
+
+        try:
+            cached = await _get_session_from_cache(session_id)
+            if cached:
+                cached.metadata.llm_endpoint_id = endpoint_id
+                cached.metadata.llm_endpoint_model = model
+                await cache_chat_session(cached)
+        except Exception as e:
+            logger.warning(
+                f"Cache endpoint update failed for session {session_id}; "
+                f"evicting so the next read takes the database's endpoint: {e}"
+            )
+            await invalidate_session_cache(session_id)
+        return True
 
 
 async def _with_stored_mutable_metadata(session: ChatSession) -> ChatSession | None:
