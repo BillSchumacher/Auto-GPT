@@ -423,8 +423,8 @@ class TestAnthropicProvider:
 
     def test_cloud_default_models_become_claude(self) -> None:
         cfg = GraphitiConfig(llm_provider="anthropic")
-        assert cfg.llm_model == "claude-haiku-4-5"
-        assert cfg.reranker_model == "claude-haiku-4-5"
+        assert cfg.llm_model == "claude-haiku-5-5"
+        assert cfg.reranker_model == "claude-haiku-5-5"
 
     def test_pinned_models_pass_through(self) -> None:
         cfg = GraphitiConfig(
@@ -439,7 +439,7 @@ class TestAnthropicProvider:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("GRAPHITI_LLM_PROVIDER", "anthropic")
-        assert GraphitiConfig().llm_model == "claude-haiku-4-5"
+        assert GraphitiConfig().llm_model == "claude-haiku-5-5"
 
     def test_unknown_provider_is_rejected(self) -> None:
         with pytest.raises(ValueError):
@@ -469,15 +469,15 @@ class TestAnthropicProvider:
 
     def test_reranker_model_gets_no_openrouter_variant(self) -> None:
         cfg = GraphitiConfig(llm_provider="anthropic", llm_base_url="")
-        assert cfg.resolve_reranker_model() == "claude-haiku-4-5"
+        assert cfg.resolve_reranker_model() == "claude-haiku-5-5"
 
     def test_local_transport_does_not_swap_the_claude_models(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _patch_chat_cfg(monkeypatch, _local_chat_cfg())
         cfg = GraphitiConfig(llm_provider="anthropic")
-        assert cfg.llm_model == "claude-haiku-4-5"
-        assert cfg.reranker_model == "claude-haiku-4-5"
+        assert cfg.llm_model == "claude-haiku-5-5"
+        assert cfg.reranker_model == "claude-haiku-5-5"
         # The embedder still follows local transport.
         assert cfg.embedder_model == "nomic-embed-text"
 

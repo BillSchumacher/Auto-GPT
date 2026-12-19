@@ -21,7 +21,7 @@ def _client(create: AsyncMock) -> AnthropicRerankerClient:
     fake = MagicMock()
     fake.messages.create = create
     return AnthropicRerankerClient(
-        config=LLMConfig(api_key="k", model="claude-haiku-4-5"), client=fake
+        config=LLMConfig(api_key="k", model="claude-haiku-5-5"), client=fake
     )
 
 
@@ -81,7 +81,7 @@ class TestRank:
         got = await _client(create).rank("who pays?", ["noise", "Sarah pays"])
         assert got == [("Sarah pays", 0.8), ("noise", 0.1)]
         kwargs = create.call_args.kwargs
-        assert kwargs["model"] == "claude-haiku-4-5"
+        assert kwargs["model"] == "claude-haiku-5-5"
         assert kwargs["tool_choice"] == {"type": "tool", "name": "score_passages"}
         assert "who pays?" in kwargs["messages"][0]["content"]
         assert "<PASSAGE index=1>\nSarah pays" in kwargs["messages"][0]["content"]

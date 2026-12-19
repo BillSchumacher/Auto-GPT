@@ -412,7 +412,7 @@ class TestAnthropicProvider:
         self._use(monkeypatch, llm_provider="anthropic")
         llm = client_mod._new_llm_client()
         assert isinstance(llm, AnthropicClient)
-        assert llm.model == "claude-haiku-4-5"
+        assert llm.model == "claude-haiku-5-5"
 
     def test_default_provider_builds_the_openai_client(
         self, monkeypatch: pytest.MonkeyPatch

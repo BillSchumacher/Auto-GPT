@@ -32,7 +32,7 @@ _DEFAULT_EMBEDDER_MODEL = "text-embedding-3-small"
 # Used when the memory LLM runs on Anthropic and no Claude model is pinned. A
 # small model: extraction and reranking prompts are narrow, and memory makes
 # many calls per chat.
-_ANTHROPIC_LLM_MODEL = "claude-haiku-4-5"
+_ANTHROPIC_LLM_MODEL = "claude-haiku-5-5"
 _ANTHROPIC_RERANKER_MODEL = _ANTHROPIC_LLM_MODEL
 # OpenRouter variants that sort any model's providers (by throughput or by
 # price), so one set on a retired model means the same on its replacement.

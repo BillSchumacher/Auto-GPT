@@ -105,7 +105,7 @@ class AnthropicRerankerClient(CrossEncoderClient):
             f"<PASSAGE index={i}>\n{p}\n</PASSAGE>" for i, p in enumerate(passages)
         )
         result = await self.client.messages.create(
-            model=self.config.model or "claude-haiku-4-5",
+            model=self.config.model or "claude-haiku-5-5",
             max_tokens=64 + 24 * len(passages),
             temperature=0,
             system=_SYSTEM,
