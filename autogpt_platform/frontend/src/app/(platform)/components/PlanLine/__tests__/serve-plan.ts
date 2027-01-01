@@ -106,8 +106,8 @@ export function servePlan(
  *  passes whatever the page does. It does too where the person's own connection was
  *  never asked for, or couldn't be read, since chats stay on then: that fails here. */
 export async function untilPlanDrawn(asked: Mock, queryClient: QueryClient) {
-  // The first wait of a file also covers the page's cold render, which under a
-  // loaded machine outlasts the default wait.
+  // This wait also covers the page's cold render, which on a loaded runner can
+  // outlast the default wait.
   await waitFor(() => expect(asked).toHaveBeenCalled(), { timeout: 10_000 });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   // What the chats run on is asked for only after the plan is drawn.
